@@ -1,0 +1,122 @@
+
+{% extends "base.html" %}
+
+{% block title %}User Management | BeanTrack{% endblock %}
+
+{% block page_heading %}User Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>User Management</h1>
+        <p>Manage Administrator and Staff accounts.</p>
+    </div>
+
+    <a href="{{ url_for('add_user') }}" class="primary-button">
+        + Add Staff Account
+    </a>
+</div>
+
+<div class="table-container">
+
+    <table class="data-table">
+
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Full Name</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Account Status</th>
+                <th>Created At</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+            {% for user in users %}
+
+            <tr>
+                <td>{{ user[0] }}</td>
+                <td>{{ user[1] }}</td>
+                <td>{{ user[2] }}</td>
+
+                <td>
+                    <span class="status-badge">
+                        {{ user[3] }}
+                    </span>
+                </td>
+
+                <td>
+                    {% if user[4] %}
+                        <span class="status-badge status-active">
+                            Active
+                        </span>
+                    {% else %}
+                        <span class="status-badge status-inactive">
+                            Inactive
+                        </span>
+                    {% endif %}
+                </td>
+
+                <td>{{ user[5].strftime('%d %b %Y') }}</td>
+
+                <td>
+                    <div class="user-actions">
+
+                        <a href="{{ url_for('edit_user', user_id=user[0]) }}"
+                           class="edit-button">
+                            Edit
+                        </a>
+
+                        {% if user[0] != session.get('user_id') %}
+
+                            <form method="POST"
+                                  action="{{ url_for('toggle_user_status', user_id=user[0]) }}"
+                                  onsubmit="return confirm('Are you sure you want to change this account status?');">
+
+                                {% if user[4] %}
+                                    <button type="submit"
+                                            class="user-status-button user-deactivate-button">
+                                        Deactivate
+                                    </button>
+                                {% else %}
+                                    <button type="submit"
+                                            class="user-status-button user-activate-button">
+                                        Activate
+                                    </button>
+                                {% endif %}
+
+                            </form>
+
+                        {% else %}
+
+                            <span class="current-account-label">
+                                Current Account
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+                </td>
+            </tr>
+
+            {% else %}
+
+            <tr>
+                <td colspan="7" class="empty-state">
+                    No user accounts found.
+                </td>
+            </tr>
+
+            {% endfor %}
+
+        </tbody>
+
+    </table>
+
+</div>
+
+{% endblock %}

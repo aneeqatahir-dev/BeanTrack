@@ -1,0 +1,416 @@
+
+{% extends "base.html" %}
+
+{% block title %}Prediction & Insights | BeanTrack{% endblock %}
+
+{% block page_heading %}Prediction & Insights{% endblock %}
+
+{% block content %}
+
+<div class="prediction-page">
+
+    <!-- PAGE INTRODUCTION -->
+
+    <div class="panel prediction-intro">
+        <div class="prediction-intro-content">
+            <div>
+                <span class="prediction-eyebrow">SMART BUSINESS ANALYSIS</span>
+                <h2>Business Forecast</h2>
+                <p>
+                    Explore expected sales, product demand and ingredient
+                    requirements for the next seven days.
+                </p>
+            </div>
+
+            <div class="prediction-intro-icon">☕</div>
+        </div>
+
+        <div class="prediction-status-row">
+            <div class="prediction-status-info">
+                <span class="status-dot
+                    {% if data_status == 'Good' %}status-good
+                    {% elif data_status == 'Limited' %}status-limited
+                    {% else %}status-insufficient{% endif %}">
+                </span>
+
+                <strong>Historical Data:</strong>
+
+                {% if data_status == "Good" %}
+                    <span class="prediction-status-good">Good</span>
+                {% elif data_status == "Limited" %}
+                    <span class="prediction-status-limited">Limited</span>
+                {% else %}
+                    <span class="prediction-status-insufficient">Insufficient</span>
+                {% endif %}
+            </div>
+
+            <span class="prediction-days">
+                {{ active_sales_days }} active sales days / 28 days
+            </span>
+        </div>
+
+        {% if data_status == "Good" %}
+            <p class="prediction-status-message">
+                Good historical coverage is available. Forecasts are still
+                estimates and may differ from actual results.
+            </p>
+        {% elif data_status == "Limited" %}
+            <p class="prediction-status-message">
+                Historical sales information is limited. Forecasts may be
+                less reliable.
+            </p>
+        {% else %}
+            <p class="prediction-status-message">
+                There is not enough historical information for reliable
+                forecasting. Treat these predictions as preliminary estimates.
+            </p>
+        {% endif %}
+    </div>
+
+
+    <!-- FORECAST SUMMARY -->
+
+    <div class="prediction-section-heading">
+        <div>
+            <h3>Forecast Overview</h3>
+            <p>Your estimated business performance</p>
+        </div>
+        <span class="prediction-period">NEXT 7 DAYS</span>
+    </div>
+
+    <div class="prediction-summary-grid">
+
+        <div class="prediction-stat-card">
+            <div class="prediction-stat-top">
+                <span>Expected Revenue</span>
+                <div class="prediction-stat-icon revenue-icon">₨</div>
+            </div>
+
+            <h2>₨ {{ "%.2f"|format(total_expected_revenue) }}</h2>
+            <p>Estimated revenue for seven days</p>
+        </div>
+
+        <div class="prediction-stat-card">
+            <div class="prediction-stat-top">
+                <span>Expected Product Sales</span>
+                <div class="prediction-stat-icon sales-icon">☕</div>
+            </div>
+
+            <h2>{{ "%.2f"|format(total_expected_units) }}</h2>
+            <p>Estimated units expected to be sold</p>
+        </div>
+
+        <div class="prediction-stat-card">
+            <div class="prediction-stat-top">
+                <span>Historical Sales Days</span>
+                <div class="prediction-stat-icon history-icon">▦</div>
+            </div>
+
+            <h2>{{ active_sales_days }} <small>/ 28</small></h2>
+            <p>Days with completed sales in the previous 28 days</p>
+        </div>
+
+    </div>
+
+
+    <!-- DAILY SALES FORECAST -->
+
+    <div class="panel prediction-panel">
+        <div class="prediction-panel-heading">
+            <div>
+                <span class="prediction-panel-label">SALES ANALYSIS</span>
+                <h3>7-Day Sales Forecast</h3>
+                <p>Estimated daily sales and revenue</p>
+            </div>
+            <div class="prediction-heading-icon">↗</div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="prediction-table">
+                <thead>
+                    <tr>
+                        <th>Forecast Date</th>
+                        <th>Expected Units</th>
+                        <th>Expected Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in daily_forecasts %}
+                    <tr>
+                        <td>
+                            <span class="prediction-date">
+                                {{ item.date.strftime('%d %b %Y') }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="prediction-number">
+                                {{ "%.2f"|format(item.units) }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="prediction-revenue">
+                                ₨ {{ "%.2f"|format(item.revenue) }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="prediction-empty">
+                            No forecast data available.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- PRODUCT DEMAND -->
+
+    <div class="panel prediction-panel">
+        <div class="prediction-panel-heading">
+            <div>
+                <span class="prediction-panel-label">PRODUCT PERFORMANCE</span>
+                <h3>Product Demand Forecast</h3>
+                <p>Products ranked by expected sales volume</p>
+            </div>
+            <div class="prediction-heading-icon">☕</div>
+        </div>
+
+        <div class="table-responsive">
+            <table class="prediction-table">
+                <thead>
+                    <tr>
+                        <th>Product</th>
+                        <th>Expected Units</th>
+                        <th>Expected Revenue</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for item in product_forecasts %}
+                    <tr>
+                        <td>
+                            <span class="prediction-product-name">
+                                {{ item.product_name }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="prediction-number">
+                                {{ "%.2f"|format(item.expected_units) }}
+                            </span>
+                        </td>
+
+                        <td>
+                            <span class="prediction-revenue">
+                                ₨ {{ "%.2f"|format(item.expected_revenue) }}
+                            </span>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="3" class="prediction-empty">
+                            No active products found.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+
+    <!-- INGREDIENT DEMAND AND RESTOCKING -->
+
+    <div class="panel prediction-panel">
+        <div class="prediction-panel-heading">
+            <div>
+                <span class="prediction-panel-label">INVENTORY PLANNING</span>
+                <h3>Ingredient Demand & Restocking</h3>
+                <p>Estimated ingredient requirements for seven days</p>
+            </div>
+            <div class="prediction-heading-icon">▤</div>
+        </div>
+
+        <div class="prediction-restock-note">
+            <span>💡</span>
+            <p>
+                Projected stock shows the estimated quantity remaining
+                after seven days of expected consumption, before any new purchase.
+                Suggested orders consider minimum and maximum stock requirements.
+            </p>
+        </div>
+
+        <div class="table-responsive">
+            <table class="prediction-table">
+
+                <thead>
+                    <tr>
+                        <th>Ingredient</th>
+                        <th>Current Stock</th>
+                        <th>Minimum Stock</th>
+                        <th>Expected Usage</th>
+                        <th>Projected Stock</th>
+                        <th>Suggested Order</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                    {% for item in ingredient_forecasts %}
+
+                    <tr>
+
+                        <!-- INGREDIENT -->
+
+                        <td>
+                            <span class="prediction-product-name">
+                                {{ item.ingredient_name }}
+                            </span>
+                        </td>
+
+
+                        <!-- CURRENT STOCK -->
+
+                        <td>
+                            {{ "%.2f"|format(item.current_stock) }}
+                            {{ item.unit }}
+                        </td>
+
+
+                        <!-- MINIMUM STOCK -->
+
+                        <td>
+                            {{ "%.2f"|format(item.minimum_stock) }}
+                            {{ item.unit }}
+                        </td>
+
+
+                        <!-- EXPECTED USAGE -->
+
+                        <td>
+                            {{ "%.2f"|format(item.expected_usage) }}
+                            {{ item.unit }}
+                        </td>
+
+
+                        <!-- PROJECTED STOCK -->
+
+                        <td>
+                            {% if item.projected_stock < item.minimum_stock %}
+
+                                <span class="prediction-stock-low">
+                                    {{ "%.2f"|format(item.projected_stock) }}
+                                    {{ item.unit }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="prediction-stock-safe">
+                                    {{ "%.2f"|format(item.projected_stock) }}
+                                    {{ item.unit }}
+                                </span>
+
+                            {% endif %}
+                        </td>
+
+
+                        <!-- SUGGESTED ORDER -->
+
+                        <td>
+                            {% if item.suggested_order > 0 %}
+
+                                <span class="prediction-order-needed">
+                                    {{ "%.2f"|format(item.suggested_order) }}
+                                    {{ item.unit }}
+                                </span>
+
+                            {% else %}
+
+                                <span class="prediction-order-none">
+                                    No additional order suggested
+                                </span>
+
+                            {% endif %}
+                        </td>
+
+                    </tr>
+
+                    {% else %}
+
+                    <tr>
+                        <td colspan="6" class="prediction-empty">
+                            No ingredient data available.
+                        </td>
+                    </tr>
+
+                    {% endfor %}
+
+                </tbody>
+
+            </table>
+        </div>
+    </div>
+
+
+    <!-- HOW PREDICTIONS WORK -->
+
+    <div class="panel prediction-method-panel">
+        <div class="prediction-panel-heading">
+            <div>
+                <span class="prediction-panel-label">UNDERSTANDING THE SYSTEM</span>
+                <h3>How BeanTrack Makes Predictions</h3>
+                <p>A simple explanation of the forecasting process</p>
+            </div>
+            <div class="prediction-heading-icon">✦</div>
+        </div>
+
+        <div class="prediction-method-grid">
+
+            <div class="prediction-method-card">
+                <div class="method-number">01</div>
+                <h4>Sales Forecasting</h4>
+                <p>
+                    BeanTrack compares sales from the previous four
+                    occurrences of each weekday to estimate future
+                    product demand and revenue.
+                </p>
+            </div>
+
+            <div class="prediction-method-card">
+                <div class="method-number">02</div>
+                <h4>Ingredient Forecasting</h4>
+                <p>
+                    Expected product sales are multiplied by the
+                    ingredient quantities defined in each product's recipe.
+                </p>
+            </div>
+
+            <div class="prediction-method-card">
+                <div class="method-number">03</div>
+                <h4>Restocking Suggestions</h4>
+                <p>
+                    Expected ingredient usage is compared with current
+                    stock and minimum stock requirements to suggest
+                    possible purchase quantities.
+                </p>
+            </div>
+
+        </div>
+
+        <div class="prediction-disclaimer">
+            <strong>Important:</strong>
+            These predictions are statistical estimates, not guaranteed
+            future results. Their reliability depends on the accuracy
+            and availability of historical sales data.
+        </div>
+    </div>
+
+</div>
+
+{% endblock %}

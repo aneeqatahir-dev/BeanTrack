@@ -1,0 +1,77 @@
+
+{% extends "base.html" %}
+
+{% block title %}Purchases | BeanTrack{% endblock %}
+
+{% block page_heading %}Purchase Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Purchase Records</h1>
+        <p>Manage supplier purchases and track incoming ingredients.</p>
+    </div>
+
+    <a href="{{ url_for('add_purchase') }}" class="primary-button">
+        + Create Purchase
+    </a>
+</div>
+
+<div class="panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>All Purchases</h3>
+            <span>View and manage your purchase records.</span>
+        </div>
+    </div>
+
+    <div class="table-wrapper">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Purchase ID</th>
+                    <th>Supplier</th>
+                    <th>Invoice Number</th>
+                    <th>Purchase Date</th>
+                    <th>Total Amount</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for purchase in purchases %}
+                <tr>
+                    <td><strong>#{{ purchase[0] }}</strong></td>
+                    <td>{{ purchase[1] }}</td>
+                    <td>{{ purchase[2] or '—' }}</td>
+                    <td>{{ purchase[3] }}</td>
+                    <td><strong>{{ "%.2f"|format(purchase[4]) }}</strong></td>
+                    <td>
+                        <span class="status-badge {{ purchase[5]|lower }}">
+                            {{ purchase[5] }}
+                        </span>
+                    </td>
+                    <td>
+                        <a href="{{ url_for('view_purchase', purchase_id=purchase[0]) }}"
+                           class="edit-button">
+                            View Details
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="empty-table">
+                        No purchases found. Create your first purchase to get started.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

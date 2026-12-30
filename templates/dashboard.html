@@ -1,0 +1,470 @@
+
+{% extends "base.html" %}
+
+{% block title %}Dashboard | BeanTrack{% endblock %}
+
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+
+<!-- =====================================
+     WELCOME SECTION
+===================================== -->
+
+<div class="dashboard-welcome">
+
+    <div class="welcome-top">
+        <div></div>
+        <div class="date-display" id="current-date"></div>
+    </div>
+
+    <div class="welcome-banner">
+
+        <div class="welcome-text">
+            <h1>Welcome to BeanTrack ☕</h1>
+            <p>Your coffee shop's inventory and sales intelligence.</p>
+        </div>
+
+        <div class="welcome-image">
+            <img src="{{ url_for('static', filename='images/coffee-banner.png') }}"
+                 alt="Coffee cup with latte art and coffee beans">
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     DASHBOARD STATISTICS
+===================================== -->
+
+<div class="dashboard-grid">
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            <span>Total Ingredients</span>
+            <div class="stat-icon">◉</div>
+        </div>
+
+        <h2>{{ total_ingredients }}</h2>
+        <p>Registered active ingredients</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            <span>Active Products</span>
+            <div class="stat-icon">☕</div>
+        </div>
+
+        <h2>{{ active_products }}</h2>
+        <p>Available coffee products</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            <span>Today's Orders</span>
+            <div class="stat-icon">▣</div>
+        </div>
+
+        <h2>{{ todays_orders }}</h2>
+        <p>Completed orders today</p>
+
+    </div>
+
+
+    <div class="stat-card">
+
+        <div class="stat-top">
+            <span>Today's Revenue</span>
+            <div class="stat-icon">₨</div>
+        </div>
+
+        <h2>₨ {{ "%.2f"|format(todays_revenue) }}</h2>
+        <p>Revenue generated today</p>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     FORECAST & SMART INSIGHTS
+===================================== -->
+
+<div class="panel prediction-highlight-panel">
+
+    <div class="panel-heading">
+
+        <h3>Forecast & Smart Insights</h3>
+        <span>Predictions for the next 7 days</span>
+
+    </div>
+
+
+    <div class="prediction-highlight-grid">
+
+        <div class="prediction-highlight-card">
+
+            <span>Expected Revenue</span>
+
+            <h2>
+                ₨ {{ "%.2f"|format(dashboard_expected_revenue) }}
+            </h2>
+
+            <p>Estimated revenue for the next 7 days</p>
+
+        </div>
+
+
+        <div class="prediction-highlight-card">
+
+            <span>Expected Product Demand</span>
+
+            <h2>
+                {{ "%.2f"|format(dashboard_expected_units) }}
+            </h2>
+
+            <p>Estimated units expected to be sold</p>
+
+        </div>
+
+
+        <div class="prediction-highlight-card">
+
+            <span>Restocking Suggestions</span>
+
+            <h2>{{ dashboard_restock_count }}</h2>
+
+            <p>Ingredients that may need restocking</p>
+
+        </div>
+
+    </div>
+
+
+    <div class="prediction-highlight-footer">
+
+        <p>
+            Forecasts are estimates based on previous sales patterns.
+        </p>
+
+        <a href="{{ url_for('predictions') }}"
+           class="primary-button">
+            View Detailed Predictions →
+        </a>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     BEST-SELLING & TRENDING PRODUCTS
+===================================== -->
+
+<div class="product-insights-grid">
+
+
+    <!-- BEST-SELLING PRODUCTS -->
+
+    <div class="panel product-insight-panel">
+
+        <div class="panel-heading">
+
+            <h3>🏆 Best-Selling Products</h3>
+            <span>Top 2 products in the last 30 days</span>
+
+        </div>
+
+
+        <div class="product-insight-list">
+
+            {% for product in best_selling_products[:2] %}
+
+                <div class="product-insight-item">
+
+                    <div class="product-insight-info">
+
+                        <strong>
+                            {{ loop.index }}. {{ product.name }}
+                        </strong>
+
+                        <span>
+                            {{ product.units_sold }} units sold
+                        </span>
+
+                    </div>
+
+                    <span class="product-insight-rank">
+                        #{{ loop.index }}
+                    </span>
+
+                </div>
+
+            {% else %}
+
+                <p class="chart-empty-message">
+                    No completed product sales recorded in the last 30 days.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- TRENDING PRODUCTS -->
+
+    <div class="panel product-insight-panel">
+
+        <div class="panel-heading">
+
+            <h3>📈 Trending Products</h3>
+            <span>Sales growth compared with the previous 7 days</span>
+
+        </div>
+
+
+        <div class="product-insight-list">
+
+            {% for product in trending_products %}
+
+                <div class="product-insight-item">
+
+                    <div class="product-insight-info">
+
+                        <strong>
+                            {{ product.name }}
+                        </strong>
+
+                        <span>
+                            {{ product.current_units }} units sold this week
+                        </span>
+
+                    </div>
+
+                    <span class="product-trend-label {% if product.growth_percentage is none %}product-trend-new{% else %}product-trend-up{% endif %}">
+
+                        {% if product.growth_percentage is none %}
+                            New
+                        {% else %}
+                            ↑ {{ product.growth_label }}
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+            {% else %}
+
+                <p class="chart-empty-message">
+                    No increasing product sales trends found yet.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     SALES & INVENTORY ANALYTICS
+===================================== -->
+
+<div class="dashboard-lower">
+
+
+    <!-- SALES OVERVIEW -->
+
+    <div class="panel">
+
+        <div class="panel-heading">
+
+            <h3>Sales Overview</h3>
+            <span>Last 7 days</span>
+
+        </div>
+
+
+        <div class="sales-chart">
+
+            {% for item in sales_overview %}
+
+                {% set bar_height = (item.revenue / max_daily_revenue * 100) if max_daily_revenue > 0 else 0 %}
+
+                <div class="sales-chart-item">
+
+                    <div class="sales-chart-value">
+                        ₨ {{ "%.0f"|format(item.revenue) }}
+                    </div>
+
+                    <div class="sales-chart-track">
+
+                        <div class="sales-chart-bar"
+                             style="height: {{ bar_height }}%;">
+                        </div>
+
+                    </div>
+
+                    <div class="sales-chart-date">
+                        {{ item.date.strftime('%d %b') }}
+                    </div>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+
+        {% if max_daily_revenue == 0 %}
+
+            <p class="chart-empty-message">
+                No revenue recorded during the last 7 days.
+            </p>
+
+        {% endif %}
+
+    </div>
+
+
+    <!-- INVENTORY OVERVIEW -->
+
+    <div class="panel">
+
+        <div class="panel-heading">
+
+            <h3>Inventory Overview</h3>
+            <span>Current stock levels</span>
+
+        </div>
+
+
+        {% set low_stock_count = inventory_items | selectattr('is_low') | list | length %}
+
+
+        <div class="inventory-summary">
+
+            {% if low_stock_count > 0 %}
+
+                <span class="inventory-warning">
+                    {{ low_stock_count }} Low Stock
+                </span>
+
+            {% else %}
+
+                <span class="inventory-healthy">
+                    All Stock Levels Healthy
+                </span>
+
+            {% endif %}
+
+        </div>
+
+
+        <div class="inventory-chart">
+
+            {% for item in inventory_items %}
+
+                <div class="inventory-chart-item">
+
+                    <div class="inventory-chart-heading">
+
+                        <strong>{{ item.name }}</strong>
+
+                        <span class="{% if item.is_low %}inventory-low-text{% else %}inventory-normal-text{% endif %}">
+
+                            {{ "%.0f"|format(item.current_stock) }}
+                            {{ item.unit }}
+
+                        </span>
+
+                    </div>
+
+
+                    <div class="inventory-chart-track">
+
+                        <div class="inventory-chart-minimum"
+                             style="left: {{ item.minimum_percentage }}%;">
+                        </div>
+
+                        <div class="inventory-chart-bar {% if item.is_low %}inventory-bar-low{% else %}inventory-bar-normal{% endif %}"
+                             style="width: {{ item.stock_percentage }}%;">
+                        </div>
+
+                    </div>
+
+
+                    <div class="inventory-chart-labels">
+
+                        <span>
+                            Minimum: {{ "%.0f"|format(item.minimum_stock) }}
+                        </span>
+
+                        <span>
+                            Maximum: {{ "%.0f"|format(item.maximum_stock) }}
+                        </span>
+
+                    </div>
+
+                </div>
+
+            {% else %}
+
+                <p class="chart-empty-message">
+                    No active ingredients found.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- =====================================
+     QUICK ACCESS
+===================================== -->
+
+<div class="panel quick-access-panel">
+
+    <div class="panel-heading">
+
+        <h3>Quick Access</h3>
+        <span>Manage your coffee shop</span>
+
+    </div>
+
+
+    <div class="quick-access-actions">
+
+        <a href="{{ url_for('ingredients') }}"
+           class="primary-button">
+            ◉ Manage Ingredients
+        </a>
+
+        <a href="{{ url_for('products') }}"
+           class="primary-button">
+            ☕ Manage Products
+        </a>
+
+    </div>
+
+</div>
+
+
+{% endblock %}

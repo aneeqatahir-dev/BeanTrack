@@ -1,0 +1,501 @@
+
+{% extends "base.html" %}
+
+{% block title %}Order Details | BeanTrack{% endblock %}
+
+{% block page_heading %}Order Details{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Order #{{ order[0] }}</h1>
+        <p>View complete sales and ingredient consumption information.</p>
+    </div>
+
+    <a href="{{ url_for('sales') }}" class="edit-button">
+        Back to Sales
+    </a>
+</div>
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ 'success' if category == 'success' else 'error' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- ORDER INFORMATION -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Order Information</h3>
+
+        {% if order[4] == 'Completed' %}
+            <span class="status-badge success">Completed</span>
+        {% else %}
+            <span class="status-badge danger">Cancelled</span>
+        {% endif %}
+    </div>
+
+    <div class="dashboard-grid">
+
+        <div class="stat-card">
+            <p>Order Date</p>
+            <h3>{{ order[1].strftime('%d %b %Y, %I:%M %p') }}</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>Payment Method</p>
+            <h3>{{ order[3] }}</h3>
+        </div>
+
+        <div class="stat-card">
+            <p>Total Amount</p>
+            <h3>Rs. {{ "%.2f"|format(order[2]) }}</h3>
+        </div>
+
+        <!-- DELIVERY STATUS -->
+        <div class="stat-card">
+            <p>Delivery Status</p>
+
+            {% if order[4] == 'Cancelled' %}
+                <h3>
+                    <span class="status-badge danger">Not Delivered</span>
+                </h3>
+
+            {% elif order[6] == 'Delivered' %}
+                <h3>
+                    <span class="status-badge success">Delivered</span>
+                </h3>
+
+            {% else %}
+                <h3>
+                    <span class="status-badge warning">Pending</span>
+                </h3>
+            {% endif %}
+        </div>
+
+    </div>
+
+
+    <!-- MARK AS DELIVERED -->
+    {% if order[4] == 'Completed' and order[6] == 'Pending' %}
+
+        <div style="margin-top: 20px;">
+
+            <form action="{{ url_for('mark_order_delivered', order_id=order[0]) }}"
+                  method="POST"
+                  onsubmit="return confirm('Are you sure this order has been delivered?');">
+
+                <button type="submit" class="primary-button">
+                    Mark as Delivered
+                </button>
+
+            </form>
+
+        </div>
+
+    {% elif order[6] == 'Delivered' %}
+
+        <div class="alert-message success" style="margin-top: 20px;">
+            This order has been delivered. Cancellation and refund are not allowed.
+        </div>
+
+    {% endif %}
+
+
+    <!-- CANCELLATION REASON -->
+    {% if order[5] %}
+
+        <div class="alert-message error" style="margin-top: 18px;">
+            <strong>Cancellation Reason:</strong>
+            {{ order[5] }}
+        </div>
+
+    {% endif %}
+
+
+    <!-- REFUND DECISION INFORMATION -->
+    {% if order[7] %}
+
+        <div style="margin-top: 20px;">
+
+            <h3>Refund Decision</h3>
+
+            {% if order[7] == 'Refund Required' %}
+
+                <p style="margin-top: 10px;">
+                    <span class="status-badge warning">
+                        Refund Required
+                    </span>
+                </p>
+
+            {% elif order[7] == 'No Refund Required' %}
+
+                <p style="margin-top: 10px;">
+                    <span class="status-badge danger">
+                        No Refund Required
+                    </span>
+                </p>
+
+                {% if order[8] %}
+                    <p style="margin-top: 10px;">
+                        <strong>Explanation:</strong>
+                        {{ order[8] }}
+                    </p>
+                {% endif %}
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- CANCEL ORDER -->
+    {% if order[4] == 'Completed'
+          and order[6] == 'Pending'
+          and session.get('role') in ['Administrator', 'Staff'] %}
+
+        <div class="cancel-order-section">
+
+            <h3 class="cancel-order-heading">
+                Cancel This Order
+            </h3>
+
+            <p class="cancel-order-description">
+                Provide a cancellation reason and select the appropriate
+                refund decision. The system will restore consumed ingredient stock.
+            </p>
+
+            <form action="{{ url_for('cancel_sale', order_id=order[0]) }}"
+                  method="POST"
+                  onsubmit="return confirm('Are you sure you want to cancel this order?');">
+
+                <div class="form-group">
+
+                    <label for="cancellation_reason">
+                        Cancellation Reason
+                    </label>
+
+                    <textarea
+                        name="cancellation_reason"
+                        id="cancellation_reason"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="Enter the reason for cancelling this order..."
+                        required></textarea>
+
+                </div>
+
+
+                <!-- REFUND DECISION -->
+                <div class="form-group">
+
+                    <label for="refund_decision">
+                        Refund Decision
+                    </label>
+
+                    <select
+                        name="refund_decision"
+                        id="refund_decision"
+                        required>
+
+                        <option value="">Select refund decision</option>
+
+                        <option value="Refund Required">
+                            Refund Required
+                        </option>
+
+                        <option value="No Refund Required">
+                            No Refund Required
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- NO REFUND EXPLANATION -->
+                <div class="form-group"
+                     id="no-refund-reason-group"
+                     style="display: none;">
+
+                    <label for="no_refund_reason">
+                        Explanation for No Refund
+                    </label>
+
+                    <textarea
+                        name="no_refund_reason"
+                        id="no_refund_reason"
+                        rows="3"
+                        maxlength="500"
+                        placeholder="Explain why the customer will not receive a refund..."></textarea>
+
+                </div>
+
+
+                <!-- REFUND INFORMATION -->
+                <div id="refund-info"
+                     class="alert-message success"
+                     style="display: none; margin-top: 12px;">
+
+                    A pending refund for the full order amount will
+                    automatically be created using the original payment method.
+
+                </div>
+
+
+                <button type="submit" class="cancel-order-button">
+                    Cancel Order
+                </button>
+
+            </form>
+
+        </div>
+
+    {% endif %}
+
+
+    <!-- REFUND INFORMATION -->
+    {% if refund %}
+
+        <div style="margin-top: 22px;">
+
+            <h3 style="margin-bottom: 12px;">
+                Refund Information
+            </h3>
+
+            <p>
+                <strong>Refund Amount:</strong>
+                Rs. {{ "%.2f"|format(refund[1]) }}
+            </p>
+
+            <p>
+                <strong>Refund Method:</strong>
+                {{ refund[2] }}
+            </p>
+
+            <p>
+                <strong>Refund Status:</strong>
+
+                {% if refund[3] == 'Refunded' %}
+                    <span class="status-badge success">Refunded</span>
+                {% else %}
+                    <span class="status-badge warning">Pending</span>
+                {% endif %}
+            </p>
+
+            {% if refund[4] %}
+                <p>
+                    <strong>Refund Date:</strong>
+                    {{ refund[4].strftime('%d %b %Y, %I:%M %p') }}
+                </p>
+            {% endif %}
+
+            {% if refund[5] %}
+                <p>
+                    <strong>Notes:</strong>
+                    {{ refund[5] }}
+                </p>
+            {% endif %}
+
+
+            <!-- COMPLETE REFUND -->
+            {% if refund[3] == 'Pending'
+                  and order[6] != 'Delivered'
+                  and session.get('role') in ['Administrator', 'Staff'] %}
+
+                <form action="{{ url_for('complete_refund', order_id=order[0]) }}"
+                      method="POST"
+                      style="margin-top: 18px;">
+
+                    <button type="submit"
+                            class="primary-button"
+                            onclick="return confirm('Confirm that the money has actually been returned to the customer?');">
+
+                        Confirm Refund Completed
+
+                    </button>
+
+                </form>
+
+            {% endif %}
+
+        </div>
+
+    {% endif %}
+
+</div>
+
+
+<!-- SOLD PRODUCTS -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Products Sold</h3>
+        <span>{{ order_items|length }} product lines</span>
+    </div>
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity</th>
+                    <th>Unit Price</th>
+                    <th>Line Total</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in order_items %}
+
+                <tr>
+                    <td>{{ item[1] }}</td>
+                    <td>{{ item[2] }}</td>
+                    <td>Rs. {{ "%.2f"|format(item[3]) }}</td>
+                    <td>Rs. {{ "%.2f"|format(item[4]) }}</td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="4" class="empty-table">
+                        No product details found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- INGREDIENT CONSUMPTION -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Ingredient Consumption</h3>
+        <span>{{ ingredient_usage|length }} records</span>
+    </div>
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Quantity Used</th>
+                    <th>Unit Cost</th>
+                    <th>Total Cost</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for ingredient in ingredient_usage %}
+
+                <tr>
+                    <td>{{ ingredient[1] }}</td>
+
+                    <td>
+                        {{ ingredient[3] }} {{ ingredient[2] }}
+                    </td>
+
+                    <td>
+                        Rs. {{ "%.2f"|format(ingredient[4]) }}
+                    </td>
+
+                    <td>
+                        Rs. {{ "%.2f"|format(ingredient[5]) }}
+                    </td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="4" class="empty-table">
+                        No ingredient consumption records found.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+
+<!-- REFUND DECISION JAVASCRIPT -->
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    const refundDecision = document.getElementById("refund_decision");
+
+    const noRefundGroup = document.getElementById(
+        "no-refund-reason-group"
+    );
+
+    const noRefundReason = document.getElementById(
+        "no_refund_reason"
+    );
+
+    const refundInfo = document.getElementById("refund-info");
+
+    if (!refundDecision) {
+        return;
+    }
+
+    function updateRefundFields() {
+
+        if (refundDecision.value === "No Refund Required") {
+
+            noRefundGroup.style.display = "block";
+            noRefundReason.required = true;
+            refundInfo.style.display = "none";
+
+        } else if (refundDecision.value === "Refund Required") {
+
+            noRefundGroup.style.display = "none";
+            noRefundReason.required = false;
+            noRefundReason.value = "";
+            refundInfo.style.display = "block";
+
+        } else {
+
+            noRefundGroup.style.display = "none";
+            noRefundReason.required = false;
+            noRefundReason.value = "";
+            refundInfo.style.display = "none";
+
+        }
+    }
+
+    refundDecision.addEventListener("change", updateRefundFields);
+
+    updateRefundFields();
+
+});
+</script>
+
+{% endblock %}

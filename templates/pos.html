@@ -1,0 +1,313 @@
+
+{% extends "base.html" %}
+
+{% block title %}Point of Sale | BeanTrack{% endblock %}
+{% block page_heading %}Point of Sale{% endblock %}
+
+{% block content %}
+
+<!-- POS WELCOME BANNER -->
+<div class="pos-banner">
+    <div class="pos-banner-content">
+        <span class="pos-banner-label">BEANTRACK COFFEE HOUSE</span>
+        <h1>Serve Something Special</h1>
+        <p>Select your customer's favourites, prepare the order and complete checkout.</p>
+    </div>
+</div>
+
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ 'success' if category == 'success' else 'error' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<div class="pos-layout">
+
+    <!-- PRODUCTS SECTION -->
+    <div class="panel pos-products-panel">
+
+        <div class="panel-heading">
+            <div>
+                <h3>Available Products</h3>
+                <span>Choose items for the customer</span>
+            </div>
+
+            <span class="pos-product-count">
+                {{ products|length }} Products
+            </span>
+        </div>
+
+
+        <div class="pos-products-grid">
+
+            {% for product in products %}
+
+            {% set product_name = product[1]|lower %}
+
+            {% if 'iced' in product_name or 'cold' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=600&auto=format&fit=crop' %}
+
+            {% elif 'frappe' in product_name or 'frappuccino' in product_name or 'blended' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600&auto=format&fit=crop' %}
+
+            {% elif 'mocha' in product_name or 'chocolate' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&auto=format&fit=crop' %}
+
+            {% elif 'cappuccino' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=600&auto=format&fit=crop' %}
+
+            {% elif 'latte' in product_name or 'americano' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&auto=format&fit=crop' %}
+
+            {% else %}
+                {% set product_image = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&auto=format&fit=crop' %}
+            {% endif %}
+
+
+            <div class="pos-product-card">
+
+                <div class="pos-product-image">
+                    <img src="{{ product_image }}"
+                         alt="{{ product[1] }}"
+                         loading="lazy">
+                </div>
+
+                <div class="pos-product-details">
+
+                    <h3>{{ product[1] }}</h3>
+
+                    <div class="pos-product-price">
+                        ₨ {{ "%.2f"|format(product[2]) }}
+                    </div>
+
+                    <p class="pos-recipe-info">
+                        {{ product[3] }} recipe ingredients
+                    </p>
+
+                    {% if product[4] %}
+
+                        <span class="stock-good">Available</span>
+
+                        <form action="{{ url_for('add_to_cart') }}"
+                              method="POST"
+                              class="pos-add-form">
+
+                            <input type="hidden"
+                                   name="product_id"
+                                   value="{{ product[0] }}">
+
+                            <div class="form-group">
+                                <label>Quantity</label>
+
+                                <input type="number"
+                                       name="quantity"
+                                       value="1"
+                                       min="1"
+                                       required>
+                            </div>
+
+                            <button type="submit"
+                                    class="pos-add-button">
+                                + Add to Cart
+                            </button>
+
+                        </form>
+
+                    {% else %}
+
+                        <span class="stock-low">Unavailable</span>
+
+                        <button class="pos-add-button"
+                                type="button"
+                                disabled>
+                            Currently Unavailable
+                        </button>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+            {% else %}
+
+                <p class="pos-cart-empty">
+                    No active products found.
+                </p>
+
+            {% endfor %}
+
+        </div>
+
+    </div>
+
+
+    <!-- CART SECTION -->
+    <div class="panel pos-cart-panel">
+
+        <div class="pos-cart-heading">
+            <div>
+                <span class="pos-cart-eyebrow">ORDER SUMMARY</span>
+                <h3>Current Order</h3>
+            </div>
+
+            {% if cart_items %}
+                <form action="{{ url_for('clear_cart') }}"
+                      method="POST">
+
+                    <button type="submit" class="danger-button">
+                        Clear Cart
+                    </button>
+
+                </form>
+            {% endif %}
+        </div>
+
+
+        {% if cart_items %}
+
+            <div class="table-wrapper">
+
+                <table class="data-table">
+
+                    <thead>
+                        <tr>
+                            <th>Product</th>
+                            <th>Price</th>
+                            <th>Qty</th>
+                            <th>Total</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+
+                        {% for item in cart_items %}
+
+                        <tr>
+                            <td>{{ item[1] }}</td>
+
+                            <td>
+                                ₨ {{ "%.2f"|format(item[2]) }}
+                            </td>
+
+                            <td>
+                                <form action="{{ url_for('update_cart') }}"
+                                      method="POST"
+                                      class="pos-quantity-form">
+
+                                    <input type="hidden"
+                                           name="product_id"
+                                           value="{{ item[0] }}">
+
+                                    <input type="number"
+                                           name="quantity"
+                                           value="{{ item[3] }}"
+                                           min="1"
+                                           required>
+
+                                    <button type="submit"
+                                            class="edit-button">
+                                        Update
+                                    </button>
+
+                                </form>
+                            </td>
+
+                            <td>
+                                ₨ {{ "%.2f"|format(item[4]) }}
+                            </td>
+
+                            <td>
+                                <form action="{{ url_for('remove_from_cart') }}"
+                                      method="POST">
+
+                                    <input type="hidden"
+                                           name="product_id"
+                                           value="{{ item[0] }}">
+
+                                    <button type="submit"
+                                            class="danger-button">
+                                        Remove
+                                    </button>
+
+                                </form>
+                            </td>
+                        </tr>
+
+                        {% endfor %}
+
+                    </tbody>
+
+                </table>
+
+            </div>
+
+
+            <!-- ORDER TOTAL -->
+            <div class="pos-cart-total">
+                <span>Order Total</span>
+
+                <strong>
+                    ₨ {{ "%.2f"|format(cart_total) }}
+                </strong>
+            </div>
+
+
+            <!-- CHECKOUT -->
+            <div class="pos-checkout-section">
+
+                <span class="pos-cart-eyebrow">PAYMENT DETAILS</span>
+
+                <h4>Complete Your Order</h4>
+
+                <form action="{{ url_for('checkout') }}"
+                      method="POST"
+                      class="pos-checkout-form">
+
+                    <div class="form-group">
+                        <label for="payment_method">
+                            Payment Method
+                        </label>
+
+                        <select name="payment_method"
+                                id="payment_method"
+                                required>
+
+                            <option value="Cash">Cash</option>
+                            <option value="Card">Card</option>
+                            <option value="Other">Other</option>
+
+                        </select>
+                    </div>
+
+                    <button type="submit"
+                            class="primary-button pos-checkout-button">
+                        Complete Order
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% else %}
+
+            <div class="pos-cart-empty">
+                <div class="pos-empty-icon">☕</div>
+                <h4>Your Cart is Empty</h4>
+                <p>Select a product from the menu to begin a new order.</p>
+            </div>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,404 @@
+
+{% extends "base.html" %}
+
+{% block title %}Purchase Details | BeanTrack{% endblock %}
+
+{% block page_heading %}Purchase Details{% endblock %}
+
+{% block content %}
+
+<!-- FLASH MESSAGES -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- PAGE INTRO -->
+
+<div class="page-intro">
+    <div>
+        <h1>Purchase #{{ purchase[0] }}</h1>
+        <p>Manage ingredients included in this purchase.</p>
+    </div>
+
+    <a href="{{ url_for('purchases') }}" class="filter-link">
+        Back to Purchases
+    </a>
+</div>
+
+
+<!-- PURCHASE INFORMATION -->
+
+<div class="panel purchase-info-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Purchase Information</h3>
+            <span>Supplier and purchase overview.</span>
+        </div>
+
+        <span class="status-badge {{ purchase[4]|lower }}">
+            {{ purchase[4] }}
+        </span>
+    </div>
+
+    <div class="purchase-info-grid">
+
+        <div class="purchase-info-item">
+            <span>Supplier</span>
+            <strong>{{ purchase[1] }}</strong>
+        </div>
+
+        <div class="purchase-info-item">
+            <span>Invoice Number</span>
+            <strong>{{ purchase[2] or "—" }}</strong>
+        </div>
+
+        <div class="purchase-info-item">
+            <span>Purchase Date</span>
+            <strong>{{ purchase[3] }}</strong>
+        </div>
+
+        <div class="purchase-info-item">
+            <span>Purchase Status</span>
+            <strong>{{ purchase[4] }}</strong>
+        </div>
+
+        <div class="purchase-info-item">
+            <span>Total Amount</span>
+            <strong class="purchase-info-amount">
+                {{ "%.2f"|format(purchase[5]) }}
+            </strong>
+        </div>
+
+    </div>
+
+</div>
+
+
+<!-- ADD INGREDIENT FORM -->
+
+{% if purchase[4] == "Draft" %}
+
+<div class="panel ingredient-form-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Add Purchase Ingredient</h3>
+            <span>Add ingredients to your draft purchase.</span>
+        </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('add_purchase_detail', purchase_id=purchase[0]) }}"
+          class="ingredient-form">
+
+        <div class="form-group">
+            <label>Ingredient *</label>
+
+            <select name="ingredient_id" required>
+                <option value="">Select Ingredient</option>
+
+                {% for ingredient in ingredients %}
+                <option value="{{ ingredient[0] }}">
+                    {{ ingredient[1] }} ({{ ingredient[2] }})
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Quantity *</label>
+
+            <input type="number"
+                   name="quantity"
+                   min="0.001"
+                   step="0.001"
+                   placeholder="Enter quantity"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Unit Cost *</label>
+
+            <input type="number"
+                   name="unit_cost"
+                   min="0"
+                   step="0.01"
+                   placeholder="Enter unit cost"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Batch Number</label>
+
+            <input type="text"
+                   name="batch_number"
+                   placeholder="Optional batch number">
+        </div>
+
+        <div class="form-group">
+            <label>Expiry Date</label>
+
+            <input type="date"
+                   name="expiry_date">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                + Add Ingredient
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+
+<!-- PURCHASE ITEMS -->
+
+<div class="panel ingredient-table-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Purchase Items</h3>
+            <span>{{ details|length }} Ingredients added</span>
+        </div>
+    </div>
+
+    {% if purchase[4] == "Draft" %}
+    <p style="font-size: 13px; color: #78685D; margin-bottom: 15px;">
+        You can change the quantity and unit cost of each ingredient.
+        Click Save to update the purchase.
+    </p>
+    {% endif %}
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Quantity</th>
+                    <th>Unit Cost</th>
+                    <th>Line Total</th>
+                    <th>Batch Number</th>
+                    <th>Expiry Date</th>
+
+                    {% if purchase[4] == "Draft" %}
+                    <th>Action</th>
+                    {% endif %}
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in details %}
+
+                <tr>
+
+                    <!-- INGREDIENT NAME -->
+
+                    <td>
+                        <strong>{{ item[1] }}</strong>
+                    </td>
+
+
+                    {% if purchase[4] == "Draft" %}
+
+                    <!-- EDITABLE QUANTITY -->
+
+                    <td>
+                        <input
+                            type="number"
+                            name="quantity"
+                            value="{{ item[2] }}"
+                            min="0.001"
+                            step="0.001"
+                            required
+                            form="edit-purchase-detail-{{ item[0] }}"
+                            style="width: 100px;"
+                        >
+                        {{ item[3] }}
+                    </td>
+
+
+                    <!-- EDITABLE UNIT COST -->
+
+                    <td>
+                        <input
+                            type="number"
+                            name="unit_cost"
+                            value="{{ item[4] }}"
+                            min="0"
+                            step="0.01"
+                            required
+                            form="edit-purchase-detail-{{ item[0] }}"
+                            style="width: 100px;"
+                        >
+                    </td>
+
+                    {% else %}
+
+                    <!-- READ-ONLY VALUES -->
+
+                    <td>
+                        {{ item[2] }} {{ item[3] }}
+                    </td>
+
+                    <td>
+                        {{ "%.2f"|format(item[4]) }}
+                    </td>
+
+                    {% endif %}
+
+
+                    <!-- LINE TOTAL -->
+
+                    <td>
+                        <strong>{{ "%.2f"|format(item[5]) }}</strong>
+                    </td>
+
+
+                    <!-- BATCH NUMBER -->
+
+                    <td>
+                        {{ item[6] or "—" }}
+                    </td>
+
+
+                    <!-- EXPIRY DATE -->
+
+                    <td>
+                        {{ item[7] or "—" }}
+                    </td>
+
+
+                    {% if purchase[4] == "Draft" %}
+
+                    <!-- ACTION BUTTONS -->
+
+                    <td>
+
+                        <!-- SAVE EDITED VALUES -->
+
+                        <form
+                            id="edit-purchase-detail-{{ item[0] }}"
+                            method="POST"
+                            action="{{ url_for(
+                                'edit_purchase_detail',
+                                purchase_id=purchase[0],
+                                detail_id=item[0]
+                            ) }}"
+                        >
+
+                            <button type="submit"
+                                    class="primary-button">
+                                Save
+                            </button>
+
+                        </form>
+
+
+                        <!-- REMOVE INGREDIENT -->
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'delete_purchase_detail',
+                                purchase_id=purchase[0],
+                                detail_id=item[0]
+                            ) }}"
+                            onsubmit="return confirm('Remove this ingredient from the purchase?');"
+                            style="margin-top: 6px;"
+                        >
+
+                            <button type="submit"
+                                    class="danger-button">
+                                Remove
+                            </button>
+
+                        </form>
+
+                    </td>
+
+                    {% endif %}
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td
+                        colspan="{% if purchase[4] == 'Draft' %}7{% else %}6{% endif %}"
+                        class="empty-table"
+                    >
+                        No ingredients added yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+
+    <!-- PURCHASE TOTAL -->
+
+    <div class="purchase-total">
+        <span>Purchase Total</span>
+
+        <strong>
+            {{ "%.2f"|format(purchase[5]) }}
+        </strong>
+    </div>
+
+</div>
+
+
+<!-- PURCHASE CONFIRMATION -->
+
+{% if purchase[4] == "Draft" and details %}
+
+<div class="panel purchase-confirm-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Complete Purchase</h3>
+            <span>Review your purchase before receiving it.</span>
+        </div>
+    </div>
+
+    <p class="purchase-confirm-description">
+        Once confirmed, ingredient stock will increase and
+        inventory transactions will be recorded.
+    </p>
+
+    <form method="POST"
+          action="{{ url_for('receive_purchase', purchase_id=purchase[0]) }}"
+          onsubmit="return confirm('Confirm this purchase? Ingredient stock will be increased.');">
+
+        <button type="submit" class="primary-button">
+            Confirm Purchase
+        </button>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+{% endblock %}

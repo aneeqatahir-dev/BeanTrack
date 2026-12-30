@@ -1,0 +1,309 @@
+
+{% extends "base.html" %}
+
+{% block title %}Inventory Transactions | BeanTrack{% endblock %}
+
+{% block page_heading %}Inventory Transactions{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Inventory Transactions</h1>
+        <p>Track every ingredient stock movement and inventory change.</p>
+    </div>
+</div>
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ 'success' if category == 'success' else 'error' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- STOCK ADJUSTMENT FORM -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Stock Adjustment & Wastage</h3>
+    </div>
+
+    <form method="POST" action="{{ url_for('adjust_inventory') }}">
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="ingredient_id">Ingredient</label>
+
+                <select name="ingredient_id" id="ingredient_id" required>
+                    <option value="">Select Ingredient</option>
+
+                    {% for ingredient in ingredients %}
+                        <option value="{{ ingredient[0] }}">
+                            {{ ingredient[1] }}
+                        </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="adjustment_type">Transaction Type</label>
+
+                <select name="transaction_type"
+                        id="adjustment_type"
+                        required>
+
+                    <option value="">Select Type</option>
+                    <option value="Wastage">Wastage</option>
+                    <option value="Adjustment Increase">Adjustment Increase</option>
+                    <option value="Adjustment Decrease">Adjustment Decrease</option>
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="quantity">Quantity</label>
+
+                <input type="number"
+                       name="quantity"
+                       id="quantity"
+                       step="0.001"
+                       min="0.001"
+                       placeholder="Enter quantity"
+                       required>
+            </div>
+
+        </div>
+
+        <div class="form-group">
+            <label for="reason">Reason</label>
+
+            <textarea name="reason"
+                      id="reason"
+                      rows="3"
+                      placeholder="Explain why this stock adjustment is required..."
+                      required></textarea>
+        </div>
+
+        <button type="submit" class="primary-button">
+            Record Stock Adjustment
+        </button>
+
+    </form>
+
+</div>
+
+
+<!-- TRANSACTION FILTERS -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Filter Transactions</h3>
+    </div>
+
+    <form method="GET" action="{{ url_for('inventory') }}">
+
+        <div class="form-row">
+
+            <div class="form-group">
+                <label for="ingredient">Ingredient</label>
+
+                <select name="ingredient" id="ingredient">
+
+                    <option value="">All Ingredients</option>
+
+                    {% for ingredient in ingredients %}
+                        <option value="{{ ingredient[0] }}"
+                            {% if ingredient_filter|int == ingredient[0] %}selected{% endif %}>
+                            {{ ingredient[1] }}
+                        </option>
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="transaction_type">Transaction Type</label>
+
+                <select name="transaction_type" id="transaction_type">
+
+                    <option value="">All Types</option>
+
+                    {% for transaction_type in [
+                        'Purchase',
+                        'Sale',
+                        'Wastage',
+                        'Adjustment Increase',
+                        'Adjustment Decrease',
+                        'Sale Reversal',
+                        'Purchase Reversal'
+                    ] %}
+
+                        <option value="{{ transaction_type }}"
+                            {% if type_filter == transaction_type %}selected{% endif %}>
+                            {{ transaction_type }}
+                        </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="start_date">Start Date</label>
+
+                <input type="date"
+                       name="start_date"
+                       id="start_date"
+                       value="{{ start_date }}">
+            </div>
+
+            <div class="form-group">
+                <label for="end_date">End Date</label>
+
+                <input type="date"
+                       name="end_date"
+                       id="end_date"
+                       value="{{ end_date }}">
+            </div>
+
+        </div>
+
+        <div style="display:flex; gap:10px; margin-top:15px;">
+
+            <button type="submit" class="primary-button">
+                Apply Filters
+            </button>
+
+            <a href="{{ url_for('inventory') }}" class="edit-button">
+                Reset Filters
+            </a>
+
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- TRANSACTION HISTORY -->
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>Stock Movement History</h3>
+        <span>{{ transactions|length }} transactions</span>
+    </div>
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Transaction ID</th>
+                    <th>Date</th>
+                    <th>Ingredient</th>
+                    <th>Type</th>
+                    <th>Quantity Change</th>
+                    <th>Stock Before</th>
+                    <th>Stock After</th>
+                    <th>Reference</th>
+                    <th>Performed By</th>
+                    <th>Reason</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for transaction in transactions %}
+
+                <tr>
+
+                    <td>#{{ transaction[0] }}</td>
+
+                    <td>
+                        {{ transaction[1].strftime('%d %b %Y, %I:%M %p') }}
+                    </td>
+
+                    <td>
+                        <strong>{{ transaction[2] }}</strong>
+                        <br>
+                        <small>{{ transaction[3] }}</small>
+                    </td>
+
+                    <td>
+                        {% if transaction[4] in ['Purchase', 'Adjustment Increase', 'Sale Reversal', 'Purchase Reversal'] %}
+                            <span class="status-badge success">
+                                {{ transaction[4] }}
+                            </span>
+                        {% elif transaction[4] in ['Sale', 'Wastage', 'Adjustment Decrease'] %}
+                            <span class="status-badge warning">
+                                {{ transaction[4] }}
+                            </span>
+                        {% else %}
+                            <span class="status-badge">
+                                {{ transaction[4] }}
+                            </span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {% if transaction[5] > 0 %}
+                            <strong style="color:#47785A;">
+                                +{{ transaction[5] }} {{ transaction[3] }}
+                            </strong>
+                        {% else %}
+                            <strong style="color:#B94B45;">
+                                {{ transaction[5] }} {{ transaction[3] }}
+                            </strong>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        {{ transaction[6] }} {{ transaction[3] }}
+                    </td>
+
+                    <td>
+                        {{ transaction[7] }} {{ transaction[3] }}
+                    </td>
+
+                    <td>
+                        {% if transaction[8] %}
+                            #{{ transaction[8] }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+
+                    <td>{{ transaction[10] }}</td>
+
+                    <td>
+                        {{ transaction[9] if transaction[9] else '—' }}
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="10" class="empty-table">
+                        No inventory transactions match your filters.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

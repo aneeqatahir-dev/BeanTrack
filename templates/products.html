@@ -1,0 +1,242 @@
+
+{% extends "base.html" %}
+
+{% block title %}Products | BeanTrack{% endblock %}
+{% block page_heading %}Coffee Products{% endblock %}
+
+{% block content %}
+
+<!-- PRODUCTS WELCOME BANNER -->
+<div class="products-banner">
+    <div class="products-banner-content">
+        <span class="products-banner-label">BEANTRACK COFFEE HOUSE</span>
+        <h1>Our Coffee Collection</h1>
+        <p>Explore your menu, manage your coffee creations and keep your product catalogue up to date.</p>
+    </div>
+</div>
+
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- ADD PRODUCT FORM -->
+{% if status == "active" %}
+<div class="panel product-add-panel">
+
+    <div class="product-add-heading">
+        <div class="product-add-icon">+</div>
+
+        <div>
+            <h3>Add a New Product</h3>
+            <p>Introduce a new item to your coffee shop menu.</p>
+        </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('products') }}"
+          class="product-add-form">
+
+        <div class="product-form-fields">
+
+            <div class="form-group">
+                <label>Product Name</label>
+                <input type="text"
+                       name="product_name"
+                       placeholder="e.g. Cappuccino"
+                       required>
+            </div>
+
+            <div class="form-group">
+                <label>Selling Price (₨)</label>
+                <input type="number"
+                       name="selling_price"
+                       min="0"
+                       step="0.01"
+                       placeholder="e.g. 450"
+                       required>
+            </div>
+
+            <div class="form-group product-description-field">
+                <label>Description <span>(Optional)</span></label>
+                <input type="text"
+                       name="description"
+                       placeholder="Write a short product description">
+            </div>
+
+        </div>
+
+        <div class="product-form-footer">
+            <span>Make sure the product name and selling price are correct.</span>
+
+            <button type="submit" class="primary-button product-add-button">
+                + Add Product
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endif %}
+
+
+<!-- PRODUCT CATALOGUE -->
+<div class="panel ingredient-table-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>
+                {% if status == "active" %}
+                    Active Products
+                {% else %}
+                    Inactive Products
+                {% endif %}
+            </h3>
+            <span>{{ products|length }} Matching Products</span>
+        </div>
+
+        <form method="GET" action="{{ url_for('products') }}"
+              class="search-form">
+
+            <input type="hidden" name="status" value="{{ status }}">
+
+            <input type="text" name="search"
+                   placeholder="Search products..."
+                   value="{{ search }}">
+
+            <button type="submit" class="primary-button">
+                Search
+            </button>
+
+            {% if search %}
+                <a href="{{ url_for('products', status=status) }}"
+                   class="clear-search">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+
+    <!-- FILTERS -->
+    <div class="product-filter">
+        <a href="{{ url_for('products', status='active') }}"
+           class="filter-link {% if status == 'active' %}selected{% endif %}">
+            Active Products
+        </a>
+
+        <a href="{{ url_for('products', status='inactive') }}"
+           class="filter-link {% if status == 'inactive' %}selected{% endif %}">
+            Inactive Products
+        </a>
+    </div>
+
+
+    <!-- PRODUCT CARDS -->
+    <div class="bean-product-grid">
+
+        {% for item in products %}
+
+            {% set product_name = item[1]|lower %}
+
+            {% if 'iced' in product_name or 'cold' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1517701604599-bb29b565090c?w=600&auto=format&fit=crop' %}
+
+            {% elif 'frappe' in product_name or 'frappuccino' in product_name or 'blended' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1461023058943-07fcbe16d735?w=600&auto=format&fit=crop' %}
+
+            {% elif 'mocha' in product_name or 'chocolate' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1578662996442-48f60103fc96?w=600&auto=format&fit=crop' %}
+
+            {% elif 'cappuccino' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1570968915860-54d5c301fa9f?w=600&auto=format&fit=crop' %}
+
+            {% elif 'latte' in product_name or 'americano' in product_name %}
+                {% set product_image = 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=600&auto=format&fit=crop' %}
+
+            {% else %}
+                {% set product_image = 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=600&auto=format&fit=crop' %}
+            {% endif %}
+
+
+            <div class="bean-product-card">
+
+                <div class="bean-product-image">
+                    <img src="{{ product_image }}"
+                         alt="{{ item[1] }}"
+                         loading="lazy">
+                </div>
+
+                <div class="bean-product-details">
+
+                    <span class="product-id">
+                        PRODUCT #{{ item[0] }}
+                    </span>
+
+                    <h3>{{ item[1] }}</h3>
+
+                    <p class="bean-product-description">
+                        {{ item[2] if item[2] else "Freshly prepared coffee shop favourite." }}
+                    </p>
+
+                    <div class="bean-product-price">
+                        ₨ {{ "%.2f"|format(item[3]) }}
+                    </div>
+
+                    <div class="action-buttons">
+
+                        {% if status == "active" %}
+
+                            <a href="{{ url_for('edit_product', product_id=item[0]) }}"
+                               class="edit-button">
+                                Edit
+                            </a>
+
+                            <form method="POST"
+                                  action="{{ url_for('deactivate_product', product_id=item[0]) }}"
+                                  onsubmit="return confirm('Are you sure you want to deactivate this product?');">
+
+                                <button type="submit" class="danger-button">
+                                    Deactivate
+                                </button>
+                            </form>
+
+                        {% else %}
+
+                            <form method="POST"
+                                  action="{{ url_for('restore_product', product_id=item[0]) }}"
+                                  onsubmit="return confirm('Are you sure you want to restore this product?');">
+
+                                <button type="submit" class="restore-button">
+                                    Restore
+                                </button>
+                            </form>
+
+                        {% endif %}
+
+                    </div>
+                </div>
+            </div>
+
+        {% else %}
+
+            <div class="empty-table">
+                {% if status == "active" %}
+                    No active products found.
+                {% else %}
+                    No inactive products found.
+                {% endif %}
+            </div>
+
+        {% endfor %}
+
+    </div>
+
+</div>
+
+{% endblock %}

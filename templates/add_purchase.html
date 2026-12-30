@@ -1,0 +1,83 @@
+
+{% extends "base.html" %}
+
+{% block title %}Create Purchase | BeanTrack{% endblock %}
+
+{% block page_heading %}Create Purchase{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>New Purchase</h1>
+        <p>Record ingredient purchases from your suppliers.</p>
+    </div>
+
+    <a href="{{ url_for('purchases') }}" class="filter-link">
+        Back to Purchases
+    </a>
+</div>
+
+<div class="panel ingredient-form-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Purchase Information</h3>
+            <span>Enter the supplier and invoice details below.</span>
+        </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('add_purchase') }}"
+          class="ingredient-form purchase-form">
+
+        <div class="form-group">
+            <label>Supplier *</label>
+
+            <select name="supplier_id" required>
+                <option value="">Select Supplier</option>
+
+                {% for supplier in suppliers %}
+                <option value="{{ supplier[0] }}">
+                    {{ supplier[1] }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Invoice Number</label>
+            <input type="text"
+                   name="invoice_number"
+                   placeholder="Enter invoice number (optional)">
+        </div>
+
+        <div class="form-group">
+            <label>Purchase Date *</label>
+            <input type="date"
+                   name="purchase_date"
+                   required>
+        </div>
+
+        <div class="form-group purchase-notes">
+            <label>Notes</label>
+            <textarea name="notes"
+                      rows="4"
+                      placeholder="Enter any additional purchase information (optional)"></textarea>
+        </div>
+
+        <div class="form-actions purchase-actions">
+            <button type="submit" class="primary-button">
+                Continue to Add Ingredients
+            </button>
+
+            <a href="{{ url_for('purchases') }}" class="filter-link">
+                Cancel
+            </a>
+        </div>
+
+    </form>
+
+</div>
+
+{% endblock %}

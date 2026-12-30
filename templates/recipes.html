@@ -1,0 +1,299 @@
+
+{% extends "base.html" %}
+
+{% block title %}Recipes | BeanTrack{% endblock %}
+
+{% block page_heading %}Recipe Management{% endblock %}
+
+{% block content %}
+
+<!-- RECIPES BANNER -->
+
+<div class="recipe-page-banner">
+    <div>
+        <span class="recipe-banner-label">
+            BEANTRACK MENU MANAGEMENT
+        </span>
+
+        <h1>Recipe Management</h1>
+
+        <p>
+            Manage ingredients, preparation quantities and recipes
+            for every coffee product.
+        </p>
+    </div>
+</div>
+
+
+<!-- FLASH MESSAGES -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- RECIPE OVERVIEW -->
+
+<div class="recipe-overview">
+
+    <div class="recipe-stat-card">
+        <div class="recipe-stat-icon">☕</div>
+        <div>
+            <h3>{{ product_cards|length }}</h3>
+            <p>Active Products</p>
+        </div>
+    </div>
+
+    <div class="recipe-stat-card">
+        <div class="recipe-stat-icon">📋</div>
+        <div>
+            <h3>
+                {{ product_cards|selectattr('is_configured')|list|length }}
+            </h3>
+            <p>Configured Recipes</p>
+        </div>
+    </div>
+
+    <div class="recipe-stat-card">
+        <div class="recipe-stat-icon">⚙️</div>
+        <div>
+            <h3>
+                {{ product_cards|rejectattr('is_configured')|list|length }}
+            </h3>
+            <p>Pending Recipes</p>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ADD RECIPE INGREDIENT -->
+
+<div class="panel recipe-add-panel">
+
+    <div class="recipe-section-heading">
+        <div>
+            <h2>Add Recipe Ingredient</h2>
+            <p>Add an ingredient to a selected coffee product.</p>
+        </div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('recipes') }}"
+          class="recipe-add-form">
+
+        <div class="form-group">
+            <label for="product_id">Select Product</label>
+
+            <select name="product_id" id="product_id" required>
+                <option value="">Choose Product</option>
+
+                {% for product in products %}
+                    <option value="{{ product[0] }}">
+                        {{ product[1] }}
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="ingredient_id">Select Ingredient</label>
+
+            <select name="ingredient_id" id="ingredient_id" required>
+                <option value="">Choose Ingredient</option>
+
+                {% for ingredient in ingredients %}
+                    <option value="{{ ingredient[0] }}">
+                        {{ ingredient[1] }} ({{ ingredient[2] }})
+                    </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label for="quantity_required">Required Quantity</label>
+
+            <input
+                type="number"
+                name="quantity_required"
+                id="quantity_required"
+                min="0.001"
+                step="any"
+                placeholder="Enter quantity"
+                required
+            >
+        </div>
+
+        <div class="recipe-form-action">
+            <button type="submit" class="primary-button">
+                + Add Ingredient
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+
+<!-- PRODUCT RECIPE CARDS -->
+
+<div class="recipe-products-heading">
+    <div>
+        <h2>Product Recipes</h2>
+        <p>View and manage the ingredients assigned to each coffee product.</p>
+    </div>
+</div>
+
+<div class="recipe-card-grid">
+
+    {% for product in product_cards %}
+
+        <div class="recipe-product-card">
+
+            <div class="recipe-product-top">
+
+                <div class="recipe-product-image">
+                    ☕
+                </div>
+
+                <div class="recipe-product-info">
+                    <h3>{{ product.product_name }}</h3>
+
+                    <p>
+                        {{ product.description or "Coffee product" }}
+                    </p>
+                </div>
+
+            </div>
+
+            <div class="recipe-product-meta">
+
+                <span>
+                    {{ product.ingredient_count }} ingredients
+                </span>
+
+                {% if product.is_configured %}
+                    <span class="recipe-status configured">
+                        Configured
+                    </span>
+                {% else %}
+                    <span class="recipe-status pending">
+                        Not Configured
+                    </span>
+                {% endif %}
+
+            </div>
+
+            <div class="recipe-card-divider"></div>
+
+            <details class="recipe-details">
+
+                <summary>
+                    View Recipe
+                    <span>⌄</span>
+                </summary>
+
+                {% if product.ingredients %}
+
+                    <div class="recipe-ingredient-list">
+
+                        {% for ingredient in product.ingredients %}
+
+                            <div class="recipe-ingredient-row">
+
+                                <div class="recipe-ingredient-info">
+                                    <strong>
+                                        {{ ingredient.ingredient_name }}
+                                    </strong>
+
+                                    <span>
+                                        {{ ingredient.quantity }}
+                                        {{ ingredient.unit }}
+                                    </span>
+                                </div>
+
+                                <div class="recipe-ingredient-actions">
+
+                                    <!-- EDIT INGREDIENT QUANTITY -->
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('edit_recipe', recipe_id=ingredient.recipe_id) }}"
+                                        class="recipe-edit-form"
+                                    >
+
+                                        <input
+                                            type="number"
+                                            name="quantity_required"
+                                            value="{{ ingredient.quantity }}"
+                                            min="0.001"
+                                            step="any"
+                                            required
+                                            aria-label="New quantity for {{ ingredient.ingredient_name }}"
+                                        >
+
+                                        <button
+                                            type="submit"
+                                            class="recipe-edit-button"
+                                        >
+                                            Save
+                                        </button>
+
+                                    </form>
+
+
+                                    <!-- REMOVE INGREDIENT -->
+
+                                    <form
+                                        method="POST"
+                                        action="{{ url_for('delete_recipe', recipe_id=ingredient.recipe_id) }}"
+                                        onsubmit="return confirm('Remove this ingredient from the recipe?');"
+                                    >
+
+                                        <button
+                                            type="submit"
+                                            class="recipe-delete-button"
+                                        >
+                                            Remove
+                                        </button>
+
+                                    </form>
+
+                                </div>
+
+                            </div>
+
+                        {% endfor %}
+
+                    </div>
+
+                {% else %}
+
+                    <p class="recipe-empty-message">
+                        No ingredients have been added to this product yet.
+                    </p>
+
+                {% endif %}
+
+            </details>
+
+        </div>
+
+    {% else %}
+
+        <div class="panel recipe-empty-state">
+            <h3>No active products found</h3>
+            <p>Add products before creating their recipes.</p>
+        </div>
+
+    {% endfor %}
+
+</div>
+
+{% endblock %}

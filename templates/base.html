@@ -1,0 +1,176 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}BeanTrack{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+
+<body>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar">
+
+        <!-- BRAND -->
+        <div class="brand">
+            <div class="brand-icon">B</div>
+            <div>
+                <h2>BeanTrack</h2>
+                <span>Coffee Intelligence</span>
+            </div>
+        </div>
+
+        <!-- MAIN MENU -->
+        <div class="nav-section">
+
+            <p class="nav-heading">MAIN MENU</p>
+
+            <a href="{{ url_for('dashboard') }}"
+               class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}">
+                <span>▦</span> Dashboard
+            </a>
+
+            {% if session.get('role') == 'Administrator' %}
+
+            <a href="{{ url_for('ingredients') }}"
+               class="nav-link {% if request.endpoint in ['ingredients', 'edit_ingredient'] %}active{% endif %}">
+                <span>◉</span> Ingredients
+            </a>
+
+            {% endif %}
+
+            <a href="{{ url_for('products') }}"
+               class="nav-link {% if request.endpoint in ['products', 'edit_product'] %}active{% endif %}">
+                <span>☕</span> Products
+            </a>
+
+            {% if session.get('role') == 'Administrator' %}
+
+            <a href="{{ url_for('recipes') }}"
+               class="nav-link {% if request.endpoint in ['recipes', 'edit_recipe'] %}active{% endif %}">
+                <span>▤</span> Recipes
+            </a>
+
+            <a href="{{ url_for('suppliers') }}"
+               class="nav-link {% if request.endpoint in ['suppliers', 'edit_supplier'] %}active{% endif %}">
+                <span>♙</span> Suppliers
+            </a>
+
+            {% endif %}
+
+        </div>
+
+        <!-- OPERATIONS -->
+        <div class="nav-section">
+
+            <p class="nav-heading">OPERATIONS</p>
+
+            <a href="{{ url_for('purchases') }}"
+               class="nav-link {% if request.endpoint in ['purchases', 'view_purchase'] %}active{% endif %}">
+                <span>▣</span> Purchases
+            </a>
+
+            <a href="{{ url_for('pos') }}"
+               class="nav-link {% if request.endpoint in ['pos', 'add_to_cart', 'update_cart', 'remove_from_cart', 'clear_cart'] %}active{% endif %}">
+                <span>＋</span> Point of Sale
+            </a>
+
+            <a href="{{ url_for('sales') }}"
+               class="nav-link {% if request.endpoint in ['sales', 'sale_details'] %}active{% endif %}">
+                <span>▤</span> Sales
+            </a>
+
+            <a href="{{ url_for('inventory') }}"
+               class="nav-link {% if request.endpoint == 'inventory' %}active{% endif %}">
+                <span>⇄</span> Inventory Transactions
+            </a>
+
+            {% if session.get('role') == 'Administrator' %}
+
+            <a href="{{ url_for('analytics') }}"
+               class="nav-link {% if request.endpoint == 'analytics' %}active{% endif %}">
+                <span>▥</span> Analytics
+            </a>
+
+            <a href="{{ url_for('predictions') }}" class="nav-link {% if request.endpoint == 'predictions' %}active{% endif %}">
+    <span>↗</span> Prediction & Insights
+</a>
+
+
+<a href="{{ url_for('users') }}"
+   class="nav-link {% if request.endpoint in ['users', 'add_user', 'edit_user'] %}active{% endif %}">
+    <span>♙</span> User Management
+</a>
+
+
+            {% endif %}
+
+        </div>
+
+        <!-- SIDEBAR FOOTER -->
+        <div class="sidebar-footer">
+
+            <div class="profile-avatar">
+                {{ session.get('full_name', 'U')[:1]|upper }}
+            </div>
+
+            <div class="profile-info">
+                <strong>{{ session.get('full_name', 'User') }}</strong>
+                <span>{{ session.get('role', 'User') }}</span>
+
+                <form method="POST"
+                      action="{{ url_for('logout') }}"
+                      class="logout-form">
+
+                    <button type="submit" class="logout-button">
+                        Logout
+                    </button>
+
+                </form>
+            </div>
+
+        </div>
+
+    </aside>
+
+    <!-- MAIN CONTENT -->
+    <main class="main-content">
+
+        <!-- TOPBAR -->
+        <header class="topbar">
+
+            <div>
+                <span class="topbar-label">COFFEE SHOP MANAGEMENT</span>
+                <h3>{% block page_heading %}Dashboard{% endblock %}</h3>
+            </div>
+
+            <div class="topbar-right">
+                <span class="status-dot"></span>
+                <span>System Online</span>
+            </div>
+
+        </header>
+
+        <!-- PAGE CONTENT -->
+        <section class="page-content">
+
+            {% block content %}
+            {% endblock %}
+
+        </section>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='js/main.js') }}"></script>
+
+</body>
+</html>

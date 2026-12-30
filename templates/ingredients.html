@@ -1,0 +1,326 @@
+
+{% extends "base.html" %}
+
+{% block title %}Ingredients | BeanTrack{% endblock %}
+{% block page_heading %}Ingredients{% endblock %}
+
+{% block content %}
+
+<!-- INGREDIENTS BANNER -->
+<div class="ingredients-banner">
+    <div class="ingredients-banner-content">
+        <span class="ingredients-banner-label">BEANTRACK INVENTORY MANAGEMENT</span>
+        <h1>Ingredient Management</h1>
+        <p>
+            Keep your coffee essentials organized. Manage raw materials,
+            monitor stock levels and maintain your ingredient records.
+        </p>
+    </div>
+</div>
+
+
+<!-- FLASH MESSAGES -->
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- INGREDIENT STOCK SUMMARY -->
+{% set summary = namespace(total=0, low=0, running=0, good=0) %}
+
+{% for item in ingredients %}
+    {% set summary.total = summary.total + 1 %}
+
+    {% if item[3] <= item[4] %}
+        {% set summary.low = summary.low + 1 %}
+    {% elif item[3] <= item[4] + (item[4] / 5) %}
+        {% set summary.running = summary.running + 1 %}
+    {% else %}
+        {% set summary.good = summary.good + 1 %}
+    {% endif %}
+{% endfor %}
+
+<div class="ingredient-summary-grid">
+
+    <div class="ingredient-summary-card">
+        <div class="ingredient-summary-icon">☕</div>
+        <div>
+            <span>Total Ingredients</span>
+            <h3>{{ summary.total }}</h3>
+        </div>
+    </div>
+
+    <div class="ingredient-summary-card summary-low">
+        <div class="ingredient-summary-icon">!</div>
+        <div>
+            <span>Low Stock</span>
+            <h3>{{ summary.low }}</h3>
+        </div>
+    </div>
+
+    <div class="ingredient-summary-card summary-warning">
+        <div class="ingredient-summary-icon">↘</div>
+        <div>
+            <span>Running Low</span>
+            <h3>{{ summary.running }}</h3>
+        </div>
+    </div>
+
+    <div class="ingredient-summary-card summary-good">
+        <div class="ingredient-summary-icon">✓</div>
+        <div>
+            <span>In Stock</span>
+            <h3>{{ summary.good }}</h3>
+        </div>
+    </div>
+
+</div>
+
+
+<!-- ADD INGREDIENT FORM -->
+{% if status == "active" %}
+<div class="panel ingredient-form-panel">
+
+    <div class="ingredient-section-heading">
+        <div>
+            <span class="ingredient-eyebrow">INVENTORY SETUP</span>
+            <h3>Add New Ingredient</h3>
+            <p>Register a raw material before purchasing its stock.</p>
+        </div>
+        <div class="ingredient-heading-icon">+</div>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('ingredients') }}"
+          class="ingredient-form">
+
+        <div class="form-group">
+            <label>Ingredient Name</label>
+            <input type="text"
+                   name="ingredient_name"
+                   placeholder="e.g. Arabica Coffee Beans"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Unit</label>
+            <select name="unit" required>
+                <option value="">Select unit</option>
+                <option value="g">Grams (g)</option>
+                <option value="ml">Millilitres (ml)</option>
+                <option value="pieces">Pieces</option>
+            </select>
+        </div>
+
+        <div class="form-group">
+            <label>Minimum Stock</label>
+            <input type="number"
+                   name="minimum_stock"
+                   min="0"
+                   step="0.01"
+                   value="0"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Maximum Stock (Optional)</label>
+            <input type="number"
+                   name="maximum_stock"
+                   min="0"
+                   step="0.01">
+        </div>
+
+        <div class="form-group">
+            <label>Cost per Unit (₨)</label>
+            <input type="number"
+                   name="default_unit_cost"
+                   min="0"
+                   step="0.01"
+                   value="0"
+                   required>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                + Add Ingredient
+            </button>
+        </div>
+
+    </form>
+</div>
+{% endif %}
+
+
+<!-- INGREDIENT LIST -->
+<div class="panel ingredient-table-panel">
+
+    <div class="ingredient-list-heading">
+        <div>
+            <span class="ingredient-eyebrow">RAW MATERIALS</span>
+            <h3>Ingredient List</h3>
+            <p>{{ ingredients|length }} matching ingredients</p>
+        </div>
+
+        <div class="ingredient-list-icon">☕</div>
+    </div>
+
+
+    <!-- SEARCH TOOLBAR -->
+    <div class="ingredient-toolbar">
+
+        <form method="GET"
+              action="{{ url_for('ingredients') }}"
+              class="search-form">
+
+            <input type="text"
+                   name="search"
+                   placeholder="Search ingredients..."
+                   value="{{ search }}">
+
+            <input type="hidden"
+                   name="status"
+                   value="{{ status }}">
+
+            <button type="submit" class="primary-button">
+                Search
+            </button>
+
+            {% if search %}
+                <a href="{{ url_for('ingredients', status=status) }}"
+                   class="clear-search">
+                    Clear
+                </a>
+            {% endif %}
+
+        </form>
+
+        <div class="product-filter ingredient-status-filter">
+
+            <a href="{{ url_for('ingredients', status='active') }}"
+               class="filter-link {% if status == 'active' %}selected{% endif %}">
+                Active Ingredients
+            </a>
+
+            <a href="{{ url_for('ingredients', status='inactive') }}"
+               class="filter-link {% if status == 'inactive' %}selected{% endif %}">
+                Inactive Ingredients
+            </a>
+
+        </div>
+
+    </div>
+
+
+    <!-- INGREDIENT TABLE -->
+    <div class="table-wrapper">
+        <table class="data-table ingredient-data-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Ingredient</th>
+                    <th>Unit</th>
+                    <th>Current Stock</th>
+                    <th>Minimum Stock</th>
+                    <th>Maximum Stock</th>
+                    <th>Cost per Unit</th>
+                    <th>Stock Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in ingredients %}
+                <tr>
+                    <td>{{ item[0] }}</td>
+
+                    <td>
+                        <strong>{{ item[1] }}</strong>
+                    </td>
+
+                    <td>{{ item[2] }}</td>
+
+                    <td>{{ item[3] }}</td>
+
+                    <td>{{ item[4] }}</td>
+
+                    <td>
+                        {{ item[5] if item[5] is not none else "—" }}
+                    </td>
+
+                    <td>₨ {{ "%.2f"|format(item[6]) }}</td>
+
+                    <td>
+                        {% if item[3] <= item[4] %}
+                            <span class="stock-low">Low Stock</span>
+                        {% elif item[3] <= item[4] + (item[4] / 5) %}
+                            <span class="stock-warning">Running Low</span>
+                        {% else %}
+                            <span class="stock-good">In Stock</span>
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <div class="action-buttons">
+
+                            {% if status == "active" %}
+
+                                <a href="{{ url_for('edit_ingredient', ingredient_id=item[0]) }}"
+                                   class="edit-button">
+                                    Edit
+                                </a>
+
+                                <form method="POST"
+                                      action="{{ url_for('deactivate_ingredient', ingredient_id=item[0]) }}"
+                                      onsubmit="return confirm('Are you sure you want to deactivate this ingredient?');">
+
+                                    <button type="submit" class="danger-button">
+                                        Deactivate
+                                    </button>
+
+                                </form>
+
+                            {% else %}
+
+                                <form method="POST"
+                                      action="{{ url_for('restore_ingredient', ingredient_id=item[0]) }}"
+                                      onsubmit="return confirm('Are you sure you want to restore this ingredient?');">
+
+                                    <button type="submit" class="restore-button">
+                                        Restore
+                                    </button>
+
+                                </form>
+
+                            {% endif %}
+
+                        </div>
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="9" class="empty-table">
+                        {% if status == "active" %}
+                            No active ingredients found.
+                        {% else %}
+                            No inactive ingredients found.
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

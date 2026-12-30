@@ -1,0 +1,126 @@
+
+{% extends "base.html" %}
+
+{% block title %}Sales Management | BeanTrack{% endblock %}
+
+{% block page_heading %}Sales Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Sales Management</h1>
+        <p>View and manage all customer orders.</p>
+    </div>
+</div>
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ 'success' if category == 'success' else 'error' }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+<div class="panel">
+
+    <div class="panel-heading">
+        <h3>All Orders</h3>
+        <span>{{ orders|length }} orders</span>
+    </div>
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>Order ID</th>
+                    <th>Order Date</th>
+                    <th>Products</th>
+                    <th>Total Items</th>
+                    <th>Amount</th>
+                    <th>Payment</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for order in orders %}
+
+                <tr>
+
+                    <td>#{{ order[0] }}</td>
+
+                    <td>
+                        {{ order[1].strftime('%d %b %Y, %I:%M %p') }}
+                    </td>
+
+                    <td>{{ order[6] }}</td>
+
+                    <td>{{ order[7] }}</td>
+
+                    <td>
+                        Rs. {{ "%.2f"|format(order[2]) }}
+                    </td>
+
+                    <td>{{ order[3] }}</td>
+
+                    <td>
+                        {% if order[4] == 'Cancelled' %}
+
+                            <span class="status-badge danger">
+                                Cancelled
+                            </span>
+
+                        {% else %}
+
+                            <span class="status-badge success">
+                                Completed
+                            </span>
+
+                            {% if order[5] == 'Delivered' %}
+                                <span class="status-badge success">
+                                    Delivered
+                                </span>
+                            {% else %}
+                                <span class="status-badge warning">
+                                    Pending
+                                </span>
+                            {% endif %}
+
+                        {% endif %}
+                    </td>
+
+                    <td>
+                        <a href="{{ url_for('sale_details', order_id=order[0]) }}"
+                           class="edit-button">
+                            View Details
+                        </a>
+                    </td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8" class="empty-table">
+                        No sales have been recorded yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

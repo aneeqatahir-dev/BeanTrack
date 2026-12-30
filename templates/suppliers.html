@@ -1,0 +1,260 @@
+
+{% extends "base.html" %}
+
+{% block title %}Suppliers | BeanTrack{% endblock %}
+
+{% block page_heading %}Supplier Management{% endblock %}
+
+{% block content %}
+
+<div class="page-intro">
+    <div>
+        <h1>Supplier Management</h1>
+        <p>Manage supplier information and contact details.</p>
+    </div>
+</div>
+
+
+<!-- FLASH MESSAGES -->
+
+{% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}
+        {% for category, message in messages %}
+            <div class="alert-message {{ category }}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+{% endwith %}
+
+
+<!-- ADD SUPPLIER FORM -->
+
+{% if status == "active" %}
+
+<div class="panel ingredient-form-panel">
+
+    <div class="panel-heading">
+        <h3>Add New Supplier</h3>
+    </div>
+
+    <form method="POST"
+          action="{{ url_for('suppliers') }}"
+          class="ingredient-form">
+
+        <div class="form-group">
+            <label>Supplier Name</label>
+            <input type="text"
+                   name="supplier_name"
+                   placeholder="e.g. Fresh Coffee Supplies"
+                   required>
+        </div>
+
+        <div class="form-group">
+            <label>Contact Person</label>
+            <input type="text"
+                   name="contact_person"
+                   placeholder="Contact person's name">
+        </div>
+
+        <div class="form-group">
+            <label>Phone Number</label>
+            <input type="tel"
+                   name="phone"
+                   placeholder="e.g. 03001234567">
+        </div>
+
+        <div class="form-group">
+            <label>Email Address</label>
+            <input type="email"
+                   name="email"
+                   placeholder="e.g. supplier@example.com">
+        </div>
+
+        <div class="form-group">
+            <label>Address</label>
+            <input type="text"
+                   name="address"
+                   placeholder="Supplier's business address">
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="primary-button">
+                + Add Supplier
+            </button>
+        </div>
+
+    </form>
+
+</div>
+
+{% endif %}
+
+
+<!-- SUPPLIER LIST -->
+
+<div class="panel ingredient-table-panel">
+
+    <div class="panel-heading">
+
+        <div>
+            <h3>
+                {% if status == "active" %}
+                    Active Suppliers
+                {% else %}
+                    Inactive Suppliers
+                {% endif %}
+            </h3>
+
+            <span>{{ suppliers|length }} Matching Suppliers</span>
+        </div>
+
+        <form method="GET"
+              action="{{ url_for('suppliers') }}"
+              class="search-form">
+
+            <input type="hidden"
+                   name="status"
+                   value="{{ status }}">
+
+            <input type="text"
+                   name="search"
+                   placeholder="Search suppliers..."
+                   value="{{ search }}">
+
+            <button type="submit" class="primary-button">
+                Search
+            </button>
+
+            {% if search %}
+                <a href="{{ url_for('suppliers', status=status) }}"
+                   class="clear-search">
+                    Clear
+                </a>
+            {% endif %}
+
+        </form>
+
+    </div>
+
+
+    <!-- ACTIVE / INACTIVE FILTER -->
+
+    <div class="product-filter">
+
+        <a href="{{ url_for('suppliers', status='active') }}"
+           class="filter-link {% if status == 'active' %}selected{% endif %}">
+            Active Suppliers
+        </a>
+
+        <a href="{{ url_for('suppliers', status='inactive') }}"
+           class="filter-link {% if status == 'inactive' %}selected{% endif %}">
+            Inactive Suppliers
+        </a>
+
+    </div>
+
+
+    <!-- SUPPLIER TABLE -->
+
+    <div class="table-wrapper">
+
+        <table class="data-table">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Supplier Name</th>
+                    <th>Contact Person</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Address</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for item in suppliers %}
+
+                <tr>
+
+                    <td>{{ item[0] }}</td>
+
+                    <td>
+                        <strong>{{ item[1] }}</strong>
+                    </td>
+
+                    <td>{{ item[2] if item[2] else "—" }}</td>
+
+                    <td>{{ item[3] if item[3] else "—" }}</td>
+
+                   
+<td>{{ item[4] if item[4] else "—" }}</td>
+
+<td>{{ item[5] if item[5] else "—" }}</td>
+
+<td>
+    <div class="action-buttons">
+
+        {% if status == "active" %}
+
+            <a href="{{ url_for('edit_supplier', supplier_id=item[0]) }}"
+               class="edit-button">
+                Edit
+            </a>
+
+            <form method="POST"
+                  action="{{ url_for('deactivate_supplier', supplier_id=item[0]) }}"
+                  onsubmit="return confirm('Are you sure you want to deactivate this supplier?');">
+
+                <button type="submit" class="danger-button">
+                    Deactivate
+                </button>
+
+            </form>
+
+        {% else %}
+
+            <form method="POST"
+                  action="{{ url_for('restore_supplier', supplier_id=item[0]) }}"
+                  onsubmit="return confirm('Are you sure you want to restore this supplier?');">
+
+                <button type="submit" class="restore-button">
+                    Restore
+                </button>
+
+            </form>
+
+        {% endif %}
+
+    </div>
+</td>
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="7" class="empty-table">
+
+                        {% if status == "active" %}
+                            No active suppliers found.
+                        {% else %}
+                            No inactive suppliers found.
+                        {% endif %}
+
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,521 @@
+
+{% extends "base.html" %}
+
+{% block title %}Analytics & Reports | BeanTrack{% endblock %}
+
+{% block page_heading %}Analytics & Reports{% endblock %}
+
+{% block content %}
+
+<!-- PAGE INTRO -->
+<div class="page-intro analytics-intro">
+    <div>
+        <h1>Analytics & Reports</h1>
+        <p>Monitor sales, profitability, purchases and inventory performance.</p>
+    </div>
+</div>
+
+<!-- SUMMARY CARDS -->
+<div class="analytics-overview">
+
+    {% set total_revenue = namespace(value=0) %}
+    {% set total_orders = namespace(value=0) %}
+    {% set total_purchase_spending = namespace(value=0) %}
+    {% set low_stock_count = namespace(value=0) %}
+
+    {% for row in sales_data %}
+        {% set total_revenue.value = total_revenue.value + row[1] %}
+        {% set total_orders.value = total_orders.value + row[2] %}
+    {% endfor %}
+
+    {% for row in purchase_data %}
+        {% set total_purchase_spending.value = total_purchase_spending.value + row[3] %}
+    {% endfor %}
+
+    {% for row in inventory_data %}
+        {% if row[6] == 'Low Stock' %}
+            {% set low_stock_count.value = low_stock_count.value + 1 %}
+        {% endif %}
+    {% endfor %}
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">₨</div>
+        <span class="analytics-stat-label">Total Revenue</span>
+        <h2>Rs. {{ "%.2f"|format(total_revenue.value) }}</h2>
+        <p>Revenue from completed orders</p>
+    </div>
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">▤</div>
+        <span class="analytics-stat-label">Completed Orders</span>
+        <h2>{{ total_orders.value }}</h2>
+        <p>Successfully completed orders</p>
+    </div>
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">↗</div>
+        <span class="analytics-stat-label">Estimated Gross Profit</span>
+        <h2>
+            Rs. {{ "%.2f"|format(profit_data[2]) if profit_data else "0.00" }}
+        </h2>
+        <p>Revenue minus ingredient costs</p>
+    </div>
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">☕</div>
+        <span class="analytics-stat-label">Ingredient Costs</span>
+        <h2>
+            Rs. {{ "%.2f"|format(profit_data[1]) if profit_data else "0.00" }}
+        </h2>
+        <p>Estimated cost of ingredients consumed</p>
+    </div>
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">▣</div>
+        <span class="analytics-stat-label">Purchase Spending</span>
+        <h2>Rs. {{ "%.2f"|format(total_purchase_spending.value) }}</h2>
+        <p>Spending on received purchases</p>
+    </div>
+
+    <div class="analytics-stat-card">
+        <div class="analytics-stat-icon">!</div>
+        <span class="analytics-stat-label">Low Stock Ingredients</span>
+        <h2>{{ low_stock_count.value }}</h2>
+        <p>Active ingredients at or below minimum stock</p>
+    </div>
+
+</div>
+
+<!-- SALES ANALYSIS -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Sales Analysis</h3>
+            <span>Revenue and completed orders over time</span>
+        </div>
+    </div>
+
+    <form
+        method="GET"
+        action="{{ url_for('analytics') }}"
+        class="analytics-filter-form"
+    >
+
+        <div class="analytics-filter-grid">
+
+            <div class="form-group">
+                <label for="period">Analysis Period</label>
+
+                <select name="period" id="period">
+                    <option value="daily" {% if period == 'daily' %}selected{% endif %}>
+                        Daily
+                    </option>
+
+                    <option value="weekly" {% if period == 'weekly' %}selected{% endif %}>
+                        Weekly
+                    </option>
+
+                    <option value="monthly" {% if period == 'monthly' %}selected{% endif %}>
+                        Monthly
+                    </option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="start_date">Start Date</label>
+
+                <input
+                    type="date"
+                    name="start_date"
+                    id="start_date"
+                    value="{{ start_date }}"
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="end_date">End Date</label>
+
+                <input
+                    type="date"
+                    name="end_date"
+                    id="end_date"
+                    value="{{ end_date }}"
+                >
+            </div>
+
+        </div>
+
+        <div class="analytics-filter-actions">
+
+            <button type="submit" class="primary-button">
+                Apply Filters
+            </button>
+
+            <a href="{{ url_for('analytics') }}" class="secondary-button">
+                Reset Filters
+            </a>
+
+        </div>
+
+    </form>
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Period</th>
+                    <th>Total Revenue</th>
+                    <th>Total Orders</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in sales_data %}
+                <tr>
+                    <td>{{ row[0].strftime('%d %b %Y') }}</td>
+
+                    <td class="analytics-revenue">
+                        Rs. {{ "%.2f"|format(row[1]) }}
+                    </td>
+
+                    <td class="analytics-order-count">
+                        {{ row[2] }}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="3" class="analytics-empty">
+                        No sales records found for the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- PRODUCT PERFORMANCE -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Product Performance</h3>
+            <span>Compare products based on their sales performance</span>
+        </div>
+    </div>
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Product</th>
+                    <th>Quantity Sold</th>
+                    <th>Orders</th>
+                    <th>Revenue</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in product_data %}
+                <tr>
+                    <td><strong>{{ row[0] }}</strong></td>
+                    <td>{{ row[1] }}</td>
+
+                    <td class="analytics-order-count">
+                        {{ row[2] }}
+                    </td>
+
+                    <td class="analytics-revenue">
+                        Rs. {{ "%.2f"|format(row[3]) }}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="4" class="analytics-empty">
+                        No product sales found for the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- INGREDIENT CONSUMPTION -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Ingredient Consumption</h3>
+            <span>Track ingredients used in completed sales</span>
+        </div>
+    </div>
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Quantity Consumed</th>
+                    <th>Unit</th>
+                    <th>Estimated Ingredient Cost</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in ingredient_data %}
+                <tr>
+                    <td><strong>{{ row[0] }}</strong></td>
+                    <td>{{ "%.2f"|format(row[2]) }}</td>
+                    <td>{{ row[1] }}</td>
+
+                    <td class="analytics-revenue">
+                        Rs. {{ "%.2f"|format(row[3]) }}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="4" class="analytics-empty">
+                        No ingredient consumption records found for the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+</div>
+
+<!-- PURCHASE ANALYSIS -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Purchase Analysis</h3>
+            <span>Review supplier purchases and purchasing expenses</span>
+        </div>
+    </div>
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Supplier</th>
+                    <th>Received Purchases</th>
+                    <th>Combined Quantity</th>
+                    <th>Total Spending</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in purchase_data %}
+                <tr>
+                    <td><strong>{{ row[0] }}</strong></td>
+                    <td class="analytics-order-count">{{ row[1] }}</td>
+                    <td>{{ "%.2f"|format(row[2]) }}</td>
+
+                    <td class="analytics-revenue">
+                        Rs. {{ "%.2f"|format(row[3]) }}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="4" class="analytics-empty">
+                        No received purchases found for the selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    <p class="analytics-note">
+        Combined quantity may include different units such as grams,
+        millilitres and pieces.
+    </p>
+
+</div>
+
+<!-- PROFIT ANALYSIS -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Profit Analysis</h3>
+            <span>Compare completed sales revenue with ingredient costs</span>
+        </div>
+    </div>
+
+    <div class="analytics-overview analytics-profit-overview">
+
+        <div class="analytics-stat-card">
+            <span class="analytics-stat-label">Sales Revenue</span>
+            <h2>
+                Rs. {{ "%.2f"|format(profit_data[0]) if profit_data else "0.00" }}
+            </h2>
+        </div>
+
+        <div class="analytics-stat-card">
+            <span class="analytics-stat-label">Ingredient Cost</span>
+            <h2>
+                Rs. {{ "%.2f"|format(profit_data[1]) if profit_data else "0.00" }}
+            </h2>
+        </div>
+
+        <div class="analytics-stat-card">
+            <span class="analytics-stat-label">Estimated Gross Profit</span>
+            <h2>
+                Rs. {{ "%.2f"|format(profit_data[2]) if profit_data else "0.00" }}
+            </h2>
+        </div>
+
+    </div>
+
+    <p class="analytics-note">
+        Estimated gross profit is calculated as sales revenue minus
+        recorded ingredient costs. It does not include salaries, rent,
+        utilities or other operating expenses.
+    </p>
+
+</div>
+
+<!-- INVENTORY INSIGHTS -->
+<div class="panel analytics-panel">
+
+    <div class="panel-heading">
+        <div>
+            <h3>Inventory Insights</h3>
+            <span>Monitor stock health, inventory valuation and stock movements</span>
+        </div>
+    </div>
+
+    <!-- INVENTORY VALUATION -->
+    {% set total_inventory_value = namespace(value=0) %}
+
+    {% for row in inventory_data %}
+        {% set total_inventory_value.value = total_inventory_value.value + row[4] %}
+    {% endfor %}
+
+    <div class="analytics-stat-card analytics-valuation-card">
+        <div class="analytics-stat-icon">₨</div>
+        <span class="analytics-stat-label">Total Inventory Value</span>
+
+        <h2>
+            Rs. {{ "%.2f"|format(total_inventory_value.value) }}
+        </h2>
+
+        <p>Estimated value of active ingredient stock</p>
+    </div>
+
+    <!-- LOW STOCK ALERTS -->
+    <h4 class="analytics-subheading">Low-Stock Alerts</h4>
+
+    {% set low_stock_found = namespace(value=false) %}
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Ingredient</th>
+                    <th>Current Stock</th>
+                    <th>Minimum Stock</th>
+                    <th>Unit</th>
+                    <th>Status</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in inventory_data %}
+
+                    {% if row[6] == 'Low Stock' %}
+                        {% set low_stock_found.value = true %}
+
+                        <tr>
+                            <td><strong>{{ row[0] }}</strong></td>
+                            <td>{{ "%.2f"|format(row[1]) }}</td>
+                            <td>{{ "%.2f"|format(row[3]) }}</td>
+                            <td>{{ row[2] }}</td>
+
+                            <td>
+                                <span class="analytics-status analytics-status-warning">
+                                    Low Stock
+                                </span>
+                            </td>
+                        </tr>
+                    {% endif %}
+
+                {% endfor %}
+
+                {% if not low_stock_found.value %}
+                <tr>
+                    <td colspan="5" class="analytics-empty">
+                        No low-stock ingredients. All active ingredients are above their minimum stock levels.
+                    </td>
+                </tr>
+                {% endif %}
+            </tbody>
+
+        </table>
+    </div>
+
+    <!-- INVENTORY MOVEMENT SUMMARY -->
+    <h4 class="analytics-subheading analytics-movement-heading">
+        Inventory Movement Summary
+    </h4>
+
+    <div class="analytics-table-wrapper">
+        <table class="analytics-table">
+
+            <thead>
+                <tr>
+                    <th>Transaction Type</th>
+                    <th>Number of Transactions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for row in movement_data %}
+                <tr>
+                    <td><strong>{{ row[0] }}</strong></td>
+
+                    <td class="analytics-order-count">
+                        {{ row[1] }}
+                    </td>
+                </tr>
+
+                {% else %}
+                <tr>
+                    <td colspan="2" class="analytics-empty">
+                        No inventory movements found.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+
+        </table>
+    </div>
+
+    <p class="analytics-note">
+        Inventory valuation is an estimated current value based on
+        active ingredient stock and each ingredient's default unit cost.
+    </p>
+
+</div>
+
+{% endblock %}
